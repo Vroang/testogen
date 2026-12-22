@@ -92,7 +92,7 @@ Release с подписью собирает только GitHub Actions (`.gith
 
 - adb: `C:/Users/Ivan/AppData/Local/Android/Sdk/platform-tools/adb.exe` (есть и в `D:/Dev/AndroidSDK/platform-tools`).
 - Телефон пользователя: TECNO KM4k, Android 15, 720×1600, 320 dpi, IP `192.168.1.125`.
-  Порт «Отладки по Wi-Fi» меняется. порт показывает `adb mdns services` (adb из `D:/Dev/AndroidSDK`); если пусто — найти открытый порт
+  Порт «Отладки по Wi-Fi» меняется, текущий показывает `adb mdns services` (adb из `D:/Dev/AndroidSDK`); если пусто — найти открытый порт
   в диапазоне 30000–50000 (быстрый TCP-скан) и `adb connect 192.168.1.125:<порт>`;
   если не выходит — попросить IP и порт с экрана «Отладка по Wi-Fi».
 - На телефоне есть рабочий профиль (user 10): ставить с `--user 0`, `pm` вызывать с `--user 0`.
