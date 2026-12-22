@@ -19,7 +19,7 @@ journey() {
   $A shell am force-stop $PKG
   $A shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2
   $P tap " вар. × " || true; sleep 2; $P tap "Вариант 2" exact || true; down
-  $P tap "Скачать и отправить" || true; sleep 8; down; $P back; sleep 1; $P back; sleep 1
+  $P tap "Оформить тест" || true; sleep 8; down; $P back; sleep 1; $P back; sleep 1
   $P tap "Собрать тест" || true; sleep 1; $P back; sleep 1
   $P tap "Вопросы" exact || true; sleep 1; $P tap "§ " || true; sleep 2; down; $P back; sleep 1
   $P tap "Учебники" exact || true; sleep 1; $P tap "класс · " || true; sleep 2
@@ -27,6 +27,9 @@ journey() {
   $P tap "Тесты" exact || true
 }
 
+# При первом запуске после установки profileinstaller записывает профиль, вшитый в APK (в нём правила самих
+# библиотек Compose). Дать ему это сделать до сброса — иначе они попадут в запись и раздуют файл вдвое.
+$A shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 12; $A shell am force-stop $PKG
 $A shell cmd package compile --reset $PKG >/dev/null
 journey
 journey

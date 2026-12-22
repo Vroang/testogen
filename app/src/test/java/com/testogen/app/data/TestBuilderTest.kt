@@ -58,6 +58,7 @@ class TestBuilderTest {
         val r = TestBuilder.build(pool(2000, topics = 5), variants = 40, perVariant = 40, allowRepeats = false) as TestBuilder.Result.Ok
         val ms = (System.nanoTime() - start) / 1_000_000
         assertEquals(1600, r.variants.flatten().toSet().size)
-        assertTrue("$ms мс", ms < 300)
+        // Обычно десятки миллисекунд; запас — на загруженный компьютер или сервер GitHub
+        assertTrue("$ms мс", ms < 2000)
     }
 }

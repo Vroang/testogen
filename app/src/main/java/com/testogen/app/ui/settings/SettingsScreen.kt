@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.testogen.app.BuildConfig
@@ -129,6 +131,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAiLog: () -> Unit, onOpenRules: () 
     val container = LocalAppContainer.current
     val vm: SettingsViewModel = viewModel { SettingsViewModel(container.keys, container.ai, container.prefs) }
     val pad = LocalDimens.current.screenPadding
+    val videoAvailable by container.tutorial.available.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { container.tutorial.lookUp() }
 
     LazyColumn(
         modifier = Modifier
@@ -208,7 +212,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAiLog: () -> Unit, onOpenRules: () 
         item(key = "log") {
             NavRow(AppIcons.Receipt, "Журнал запросов", "Сколько потрачено на нейросеть", onOpenAiLog, Modifier.padding(horizontal = pad))
         }
-        item(key = "tutorial") {
+        // Пока ролик не выложен к релизу (и не скачан), строки нет
+        if (videoAvailable) item(key = "tutorial") {
             val saved = remember { container.tutorial.saved() != null }
             NavRow(
                 Icons.Filled.PlayArrow,

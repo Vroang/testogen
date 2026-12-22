@@ -226,12 +226,16 @@ fun TestEditorScreen(
             ) {
                 item(key = "header") { BackHeader(test?.title ?: "Тест", onBack) }
                 item(key = "info") {
-                    Row(Modifier.padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                    // При крупном системном шрифте кнопка уходит на следующую строку, а не сжимает подпись
+                    FlowRow(
+                        Modifier.fillMaxWidth().padding(horizontal = pad),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
                             test?.let { "${it.variantsCount} ${plural(it.variantsCount, "вариант", "варианта", "вариантов")} × ${it.questionsPerVariant} ${plural(it.questionsPerVariant, "вопрос", "вопроса", "вопросов")}" }.orEmpty(),
                             style = MaterialTheme.typography.bodyLarge,
                             color = Palette.TextSecondary,
-                            modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { renaming = true }) { Text("Переименовать") }
                     }

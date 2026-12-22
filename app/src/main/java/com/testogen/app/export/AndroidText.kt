@@ -1,10 +1,7 @@
 package com.testogen.app.export
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
-import android.text.Layout
-import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.LruCache
 import androidx.core.content.res.ResourcesCompat
@@ -22,8 +19,6 @@ class AndroidText(context: Context) : TextMeasurer {
     fun typeface(isBold: Boolean) = if (isBold) bold else regular
 
     /** Строки, на которые разобьётся текст при ширине [widthPt] (пункты) и размере [sizePt]. */
-    // Layout.BREAK_STRATEGY_SIMPLE равна LineBreaker.BREAK_STRATEGY_SIMPLE, но LineBreaker есть только с API 29
-    @SuppressLint("WrongConstant")
     fun breakLines(text: String, widthPt: Float, sizePt: Float, isBold: Boolean): List<String> {
         if (text.isEmpty()) return listOf("")
         val key = "$isBold|$sizePt|$widthPt|$text"
@@ -38,13 +33,10 @@ class AndroidText(context: Context) : TextMeasurer {
             // и строки получались чуть уже, чем в Word
             fontFeatureSettings = NO_KERNING
         }
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, (widthPt * SCALE).toInt())
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setIncludePad(false)
-            .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
-            .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-            .build()
-        val lines = (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)).trimEnd() }
+        val clean = TextBreaker.clean(text)
+        val widths = FloatArray(clean.length)
+        paint.getTextWidths(clean, widths)
+        val lines = TextBreaker.lines(clean, widths, widthPt * SCALE)
         cache.put(key, lines)
         return lines
     }

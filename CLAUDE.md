@@ -3,7 +3,7 @@
 Android-приложение для одного пользователя (мама — учитель истории и обществознания).
 Собирает тесты из банка вопросов, пополняет банк вопросами от нейросети
 (по теме или по учебнику) и экспортирует тест и ответы в .docx.
-Переписывание в ветке `rewrite` закончено (этапы 0–6), ждёт релиза по разрешению пользователя.
+Переписывание в ветке `rewrite` закончено (этапы 0–9) и проверено перед выпуском, ждёт релиза по разрешению пользователя.
 Статус, непроверенное и открытые задачи — в начале `PLAN.md` (читать первым).
 Как приложение работает простым языком — `docs/HOW_IT_WORKS.md`. Исходная задумка — `VISION.md`.
 
@@ -39,7 +39,7 @@ Android-приложение для одного пользователя (ма�
 | `work/GenerationJobs.kt` | Задания генерации в базе + `GenerationWorker` (WorkManager, foreground-уведомление); при запуске приложения незавершённые задания продолжаются |
 | `textbook/` | `TextbookAnalyzer` (структура по оформлению, сверка с оглавлением; тест на настоящем учебнике по выгрузкам из `examples/`, см. `tools/README.md`), `Extractors` (PDF — pdfbox-android, DOCX, TXT), `TextbookImporter`, `QuoteMatcher` (нестрогий поиск цитаты), `SectionText` |
 | `data/db/TextbookEntities.kt` | Учебники, главы, разделы, блоки текста, словарь + `TextbookDao` (поиск, разделить/соединить) |
-| `export/` | `DocxBuilder` (docx без библиотек), `Paginator` (раскладка как в Word, авто-выбор; «несколько на листе» — таблица на каждую страницу, длинный вариант режется без повторного заголовка; ответы в том же файле — `AnswerFlow`, разрывы явные; рамка таблицы +0,75 пт к строке, как в LibreOffice), `AndroidText` (Liberation Serif = метрики TNR, без кернинга/хинтинга), `DocLayout` (поля в twips). Сверка с LibreOffice: `LayoutCheckTest` → `python tools/layout_check.py app/build/layout-check` (нужен `pip install pymupdf`); с телефона — debug-сборка кладёт `cache/shared/layout.json` при «Отправить» |
+| `export/` | `DocxBuilder` (docx без библиотек), `Paginator` (раскладка как в Word, авто-выбор; «несколько на листе» — таблица на каждую страницу, длинный вариант режется без повторного заголовка; ответы в том же файле — `AnswerFlow`, разрывы явные; рамка таблицы +0,75 пт к строке, как в LibreOffice), `TextBreaker` (свой перенос строк по правилам Word, не `StaticLayout`: тот на Android 15 не переносит после дефиса), `AndroidText` (Liberation Serif = метрики TNR, без кернинга/хинтинга), `DocLayout` (поля в twips). Сверка с LibreOffice: `LayoutCheckTest` → `python tools/layout_check.py app/build/layout-check` (нужен `pip install pymupdf`; `--word` — через Microsoft Word, `--only=часть имени`); с телефона — debug-сборка кладёт `cache/shared/layout.json` при «Отправить» |
 | `data/TestBuilder.kt`, `data/TestRepository.kt` | Раскладка вопросов по вариантам; тесты в базе |
 | `data/QuestionRepository.kt` | Сохранение вопросов, `topicKey`/`cleanTopic` |
 | `update/Updater.kt` | Автообновление из GitHub Releases (`StateFlow` состояния, диалог в `ui/main/UpdateDialog.kt`) |
@@ -57,7 +57,7 @@ Android-приложение для одного пользователя (ма�
 (R8, без отладки, debug-подпись): `./gradlew assembleBenchmark`.
 
 Baseline Profile: `app/src/main/baseline-prof.txt` (ставит `profileinstaller`; холодный запуск
-≈575 → ≈430 мс). Перезаписать после крупных изменений UI скриптом `tools/baseline_profile.sh`
+≈575 → ≈430 мс). Последняя запись — 23.12.2026. Перезаписать после крупных изменений UI скриптом `tools/baseline_profile.sh`
 на варианте `profiling` (как benchmark, но без R8). UiAutomator/Macrobenchmark на телефоне TECNO
 зависают (`pressHome`, `fling` бесконечно ждут простоя) — поэтому профиль пишется через adb и
 `pm dump-profiles`.
@@ -92,7 +92,7 @@ Release с подписью собирает только GitHub Actions (`.gith
 
 - adb: `C:/Users/Ivan/AppData/Local/Android/Sdk/platform-tools/adb.exe` (есть и в `D:/Dev/AndroidSDK/platform-tools`).
 - Телефон пользователя: TECNO KM4k, Android 15, 720×1600, 320 dpi, IP `192.168.1.125`.
-  Порт «Отладки по Wi-Fi» меняется. `adb mdns services` его не видит — найти открытый порт
+  Порт «Отладки по Wi-Fi» меняется. порт показывает `adb mdns services` (adb из `D:/Dev/AndroidSDK`); если пусто — найти открытый порт
   в диапазоне 30000–50000 (быстрый TCP-скан) и `adb connect 192.168.1.125:<порт>`;
   если не выходит — попросить IP и порт с экрана «Отладка по Wi-Fi».
 - На телефоне есть рабочий профиль (user 10): ставить с `--user 0`, `pm` вызывать с `--user 0`.
@@ -117,7 +117,7 @@ Release с подписью собирает только GitHub Actions (`.gith
 - UiAutomator/Macrobenchmark на этом телефоне зависают (`pressHome`, `fling`, ожидание простоя) —
   для проверок использовать `tools/ui.py` (нажатие по тексту через `uiautomator dump`).
 - `gh` не установлен: статус CI — через `https://api.github.com/repos/Vroang/testogen/actions/runs?branch=rewrite`.
-- Последний рабочий порт adb: 43515 (меняется, см. «Телефон»).
+- Последний рабочий порт adb: 44535 (меняется, см. «Телефон»); `D:/Dev/AndroidSDK/platform-tools/adb.exe mdns services` его показывает.
 
 ## Скиллы
 

@@ -14,11 +14,17 @@ internal val Context.prefsStore by preferencesDataStore(name = "prefs")
 /** Ключи нейросети. Файл `datastore/secrets.preferences_pb` исключён из резервной копии (xml/backup_rules*). */
 internal val Context.secretsStore by preferencesDataStore(name = "secrets")
 
-/** Ключи DeepSeek и OpenRouter. При сохранении убираются пробелы и переводы строк. */
-class KeysRepository(private val context: Context) {
+/** Откуда нейросеть берёт ключи (в юнит-тестах — подставные). */
+interface ApiKeys {
+    val deepSeekKey: Flow<String>
+    val openRouterKey: Flow<String>
+}
 
-    val deepSeekKey: Flow<String> = context.secretsStore.data.map { it[DEEPSEEK].orEmpty() }
-    val openRouterKey: Flow<String> = context.secretsStore.data.map { it[OPENROUTER].orEmpty() }
+/** Ключи DeepSeek и OpenRouter. При сохранении убираются пробелы и переводы строк. */
+class KeysRepository(private val context: Context) : ApiKeys {
+
+    override val deepSeekKey: Flow<String> = context.secretsStore.data.map { it[DEEPSEEK].orEmpty() }
+    override val openRouterKey: Flow<String> = context.secretsStore.data.map { it[OPENROUTER].orEmpty() }
 
     suspend fun setDeepSeekKey(value: String) = save(DEEPSEEK, value)
 

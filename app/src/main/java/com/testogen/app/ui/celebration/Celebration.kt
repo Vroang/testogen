@@ -1,6 +1,7 @@
 package com.testogen.app.ui.celebration
 
 import android.graphics.Paint
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -22,7 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -49,10 +52,11 @@ import kotlin.random.Random
 
 /**
  * Праздничный экран первого запуска версии 2.0: салют с разных углов экрана поверх поздравления
- * и предложение посмотреть обучающий ролик. Нажатия на приложение под ним не проходят.
+ * и, если ролик уже выложен ([videoAvailable]), предложение его посмотреть. Нажатия на приложение под ним не проходят.
+ * [onClose] — закрыть: watch — смотреть ролик, offered — ролик предлагался.
  */
 @Composable
-fun CelebrationScreen(onWatch: () -> Unit, onLater: () -> Unit, modifier: Modifier = Modifier) {
+fun CelebrationScreen(videoAvailable: Boolean, onClose: (watch: Boolean, offered: Boolean) -> Unit, modifier: Modifier = Modifier) {
     val density = LocalDensity.current.density
     val fireworks = remember { Fireworks(density) }
     // Счётчик кадров читается только при рисовании: каждый кадр перерисовывает холст без перекомпоновки
@@ -71,8 +75,14 @@ fun CelebrationScreen(onWatch: () -> Unit, onLater: () -> Unit, modifier: Modifi
         }
     }
     val card = remember { Animatable(0f) }
+    // Есть ли ролик, решается один раз — перед появлением карточки: ответ сети не ждём,
+    // а на видимой карточке кнопки уже не меняются
+    val available by rememberUpdatedState(videoAvailable)
+    var offerVideo by remember { mutableStateOf(false) }
+    BackHandler { onClose(false, offerVideo) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(START_DELAY_MS + 900)
+        offerVideo = available
         card.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
     }
 
@@ -103,17 +113,22 @@ fun CelebrationScreen(onWatch: () -> Unit, onLater: () -> Unit, modifier: Modifi
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "Посмотрите короткий ролик — в нём показано, как всё теперь устроено.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Palette.TextSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SecondaryButton("Позже", onLater, Modifier.weight(1f), singleLine = true)
-                        PrimaryButton("Смотреть", onWatch, Modifier.weight(1f), singleLine = true)
+                    if (offerVideo) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "Посмотрите короткий ролик — в нём показано, как всё теперь устроено.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Palette.TextSecondary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(20.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SecondaryButton("Позже", { onClose(false, true) }, Modifier.weight(1f), singleLine = true)
+                            PrimaryButton("Смотреть", { onClose(true, true) }, Modifier.weight(1f), singleLine = true)
+                        }
+                    } else {
+                        Spacer(Modifier.height(20.dp))
+                        PrimaryButton("Начать", { onClose(false, false) }, Modifier.fillMaxWidth(), singleLine = true)
                     }
                 }
             }

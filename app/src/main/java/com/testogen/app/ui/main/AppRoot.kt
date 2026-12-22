@@ -1,7 +1,6 @@
 package com.testogen.app.ui.main
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -28,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.testogen.app.ui.celebration.CelebrationScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -132,12 +132,14 @@ fun AppRoot(debugTopic: String? = null, forceCelebration: Boolean = false) {
     LaunchedEffect(Unit) {
         if (!container.prefs.celebrationShown.first()) celebrate = true
     }
-    fun closeCelebration(watch: Boolean) {
+    val videoAvailable by container.tutorial.available.collectAsStateWithLifecycle()
+    LaunchedEffect(celebrate) { if (celebrate) container.tutorial.lookUp() }
+    fun closeCelebration(watch: Boolean, offered: Boolean) {
         celebrate = false
         scope.launch { container.prefs.setCelebrationShown() }
         if (watch) {
             container.tutorial.watch()
-        } else {
+        } else if (offered) {
             Toast.makeText(context, "Ролик можно посмотреть в «Настройках» — «Как пользоваться»", Toast.LENGTH_LONG).show()
         }
     }
@@ -276,8 +278,7 @@ fun AppRoot(debugTopic: String? = null, forceCelebration: Boolean = false) {
         // Подложка под строкой состояния: прокручиваемый текст уходит под неё, а не под часы и значки
         Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Palette.Background))
         AnimatedVisibility(celebrate, enter = EnterTransition.None, exit = fadeOut(tween(400))) {
-            BackHandler { closeCelebration(watch = false) }
-            CelebrationScreen(onWatch = { closeCelebration(watch = true) }, onLater = { closeCelebration(watch = false) })
+            CelebrationScreen(videoAvailable, ::closeCelebration)
         }
     }
 

@@ -5,10 +5,11 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /**
- * Цены DeepSeek V4.1 Flash (модель `deepseek-flash`), $ за 1 млн токенов.
- * Сверено с api-docs.deepseek.com/quick_start/pricing 2026-10-23.
+ * Цены DeepSeek V4.1 Flash (модель `deepseek-flash`, с 14.12.2026 — версия 1214), $ за 1 млн токенов.
+ * Сверено с api-docs.deepseek.com/quick_start/pricing 2026-12-22.
  * «Пиковые» часы — пн–пт 01–04 и 06–10 UTC, в них цена вдвое выше.
- * OpenRouter (`deepseek/deepseek-v4.1-flash-1017`) берёт столько же и сам сообщает стоимость.
+ * В OpenRouter (`deepseek/deepseek-v4.1-flash-1214`) цена зависит от поставщика; стоимость запроса он сообщает сам,
+ * эти цифры для него — только оценка до запуска.
  */
 object Pricing {
     private const val CACHE_HIT = 0.003

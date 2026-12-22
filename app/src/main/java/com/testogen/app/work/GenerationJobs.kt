@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
@@ -71,7 +72,7 @@ class GenerationJobs(private val context: Context, private val db: AppDatabase) 
                 params = json.encodeToString(TextbookJobParams.serializer(), params),
                 title = title,
                 total = params.total,
-                stage = "Готовлю задание…",
+                stage = context.waitingStage("Готовлю задание…"),
                 createdAt = now,
                 updatedAt = now,
             ),
@@ -89,7 +90,7 @@ class GenerationJobs(private val context: Context, private val db: AppDatabase) 
                 params = json.encodeToString(TopicJobParams.serializer(), params),
                 title = params.topic,
                 total = params.total,
-                stage = "Готовлю задание…",
+                stage = context.waitingStage("Готовлю задание…"),
                 createdAt = now,
                 updatedAt = now,
             ),
@@ -100,7 +101,7 @@ class GenerationJobs(private val context: Context, private val db: AppDatabase) 
 
     /** Продолжить упавшее или прерванное задание с того места, где оно остановилось. */
     suspend fun retry(id: Long) {
-        db.jobs().setStatus(id, "queued", "Готовлю задание…", null)
+        db.jobs().setStatus(id, "queued", context.waitingStage("Готовлю задание…"), null)
         enqueue(id, ExistingWorkPolicy.REPLACE)
     }
 
@@ -132,6 +133,10 @@ class GenerationJobs(private val context: Context, private val db: AppDatabase) 
         fun workName(id: Long) = "generation-$id"
     }
 }
+
+/** Без интернета задание стоит в очереди и начнётся само, когда появится связь, — сказать об этом на экране. */
+private fun Context.waitingStage(usual: String): String =
+    if (getSystemService(ConnectivityManager::class.java)?.activeNetwork == null) "Нет интернета — жду…" else usual
 
 /** Выполняет задание генерации в фоне с уведомлением о ходе работы. */
 class GenerationWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -183,7 +188,7 @@ class GenerationWorker(context: Context, params: WorkerParameters) : CoroutineWo
         } catch (e: CancellationException) {
             withContext(NonCancellable) {
                 // Отмена мамой — «cancelled» уже записано; остановка системой — задание продолжится позже
-                if (db.jobs().get(jobId)?.status == "running") db.jobs().setStatus(jobId, "queued", "Ждёт продолжения…", null)
+                if (db.jobs().get(jobId)?.status == "running") db.jobs().setStatus(jobId, "queued", applicationContext.waitingStage("Ждёт продолжения…"), null)
             }
             throw e
         } catch (e: AiException) {

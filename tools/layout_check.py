@@ -5,15 +5,17 @@ LayoutCheckTest пишет в app/build/layout-check пары <имя>.docx + <�
 вариантов и вопросы и сравнивает: число страниц, страницу каждого блока, высоту (с поправкой на
 постоянный сдвиг базовой линии), наложения текста и вылезание за поля.
 
-    python tools/layout_check.py app/build/layout-check [--png]
+    python tools/layout_check.py app/build/layout-check [--png] [--word] [--only=часть имени]
 
 --png — ещё и картинки страниц (<имя>-<страница>.png) для просмотра глазами.
+--word — переводить в PDF настоящим Microsoft Word (автоматизация через PowerShell), а не LibreOffice.
 Нужны LibreOffice и PyMuPDF (pip install pymupdf).
 """
 import json
 import os
 import subprocess
 import sys
+import tempfile
 
 import pymupdf
 
@@ -93,12 +95,40 @@ def check(name, folder, png):
     return len(doc), exp["pages"], problems
 
 
+# Word открывает каждый файл только для чтения и сохраняет рядом PDF; список путей — файл из WORD_LIST
+WORD_PS = """
+$ErrorActionPreference = 'Stop'
+$w = New-Object -ComObject Word.Application
+$w.Visible = $false; $w.DisplayAlerts = 0
+try {
+  foreach ($f in [IO.File]::ReadAllLines($env:WORD_LIST)) {
+    $d = $w.Documents.Open($f, $false, $true, $false)
+    $d.ExportAsFixedFormat([IO.Path]::ChangeExtension($f, 'pdf'), 17)
+    $d.Close($false)
+  }
+} finally { $w.Quit() }
+"""
+
+
+def to_pdf_word(paths):
+    with tempfile.TemporaryDirectory() as tmp:
+        names = os.path.join(tmp, "files.txt")
+        with open(names, "w", encoding="utf-8") as f:
+            f.write("\n".join(paths))
+        subprocess.run(["powershell", "-NoProfile", "-Command", WORD_PS], check=True, env=dict(os.environ, WORD_LIST=names))
+
+
 def main():
     folder = os.path.abspath(sys.argv[1])
     png = "--png" in sys.argv
-    docs = sorted(f for f in os.listdir(folder) if f.endswith(".docx"))
-    subprocess.run([SOFFICE, "--headless", "--convert-to", "pdf", "--outdir", folder] + [os.path.join(folder, d) for d in docs],
-                   check=True, stdout=subprocess.DEVNULL)
+    only = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")), "")
+    docs = sorted(f for f in os.listdir(folder) if f.endswith(".docx") and only in f)
+    paths = [os.path.join(folder, d) for d in docs]
+    if "--word" in sys.argv:
+        to_pdf_word(paths)
+    else:
+        subprocess.run([SOFFICE, "--headless", "--convert-to", "pdf", "--outdir", folder] + paths,
+                       check=True, stdout=subprocess.DEVNULL)
     bad = 0
     for d in docs:
         name = d[:-5]

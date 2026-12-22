@@ -2,12 +2,13 @@ package com.testogen.app.ai
 
 import com.testogen.app.data.db.AiRequestDao
 import com.testogen.app.data.db.AiRequestEntity
-import com.testogen.app.data.prefs.KeysRepository
+import com.testogen.app.data.prefs.ApiKeys
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
@@ -36,7 +37,7 @@ import javax.net.ssl.SSLException
 
 enum class Provider(val title: String, val model: String) {
     DEEPSEEK("DeepSeek", "deepseek-flash"),
-    OPENROUTER("OpenRouter", "deepseek/deepseek-v4.1-flash-1017"),
+    OPENROUTER("OpenRouter", "deepseek/deepseek-v4.1-flash-1214"),
 }
 
 /** Запрос к нейросети. [system] у одного вида задач всегда одинаковый — так срабатывает кэш DeepSeek. */
@@ -61,8 +62,14 @@ data class ChatResult(
  * [unavailable] — провайдер недоступен (сеть, сбой сервера, таймаут) или на счёте нет денег:
  * только в этих случаях переключаемся на запасной OpenRouter. Ошибки самого запроса
  * (неверный ключ, отказ в теме, кривые параметры) показываются как есть.
+ * [badKey] — провайдер не принял ключ (401/403).
  */
-class AiException(message: String, val retryable: Boolean = false, val unavailable: Boolean = false) : Exception(message)
+class AiException(
+    message: String,
+    val retryable: Boolean = false,
+    val unavailable: Boolean = false,
+    val badKey: Boolean = false,
+) : Exception(message)
 
 /** Баланс на счёте провайдера (для проверки ключа в настройках). [usd] — null, если провайдер не сообщил сумму. */
 data class Balance(val provider: Provider, val usd: Double?)
@@ -73,7 +80,7 @@ data class Balance(val provider: Provider, val usd: Double?)
  */
 class AiClient(
     baseHttp: OkHttpClient,
-    private val keys: KeysRepository,
+    private val keys: ApiKeys,
     private val log: AiRequestDao,
 ) {
     private val http = baseHttp.newBuilder()
@@ -105,6 +112,8 @@ class AiClient(
             try {
                 return call(Provider.OPENROUTER, openRouter, request)
             } catch (e: AiException) {
+                // Так будет после обновления со старой версии: перенёсся нерабочий ключ OpenRouter, а основного ещё нет
+                if (e.badKey && deepSeek.isBlank()) throw AiException(NEED_DEEPSEEK_KEY, badKey = true)
                 throw firstError?.let { AiException("${it.message}\nЗапасной OpenRouter тоже не помог: ${e.message}", it.retryable || e.retryable) } ?: e
             }
         }
@@ -128,6 +137,11 @@ class AiClient(
                     Provider.OPENROUTER -> {
                         putJsonObject("reasoning") { put("enabled", false) }
                         putJsonObject("usage") { put("include", true) }
+                        // Модель отдают десятки поставщиков с разными ценами: сначала сам DeepSeek, если он недоступен — другие
+                        putJsonObject("provider") {
+                            putJsonArray("order") { add("deepseek") }
+                            put("allow_fallbacks", true)
+                        }
                     }
                 }
             }.toString()
@@ -282,7 +296,7 @@ class AiClient(
             json.parseToJsonElement(body).jsonObject["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull
         }.getOrNull()?.take(160)
         return when (code) {
-            401, 403 -> AiException("Ключ $name не подходит — проверьте его в настройках")
+            401, 403 -> AiException("Ключ $name не подходит — проверьте его в настройках", badKey = true)
             402 -> AiException("На счёте $name закончились деньги — пополните баланс", unavailable = true)
             429 -> AiException("$name просит подождать: слишком много запросов. Попробуйте через минуту", retryable = true)
             400, 422 -> AiException("$name не принял запрос" + (detail?.let { ": $it" } ?: ""))
@@ -303,4 +317,9 @@ class AiClient(
     }
 
     private fun JsonObject?.int(name: String): Int = this?.get(name)?.jsonPrimitive?.intOrNull ?: 0
+
+    companion object {
+        const val NEED_DEEPSEEK_KEY =
+            "Ключ OpenRouter больше не работает, а ключа DeepSeek нет. Откройте «Настройки» и вставьте ключ DeepSeek — он основной."
+    }
 }

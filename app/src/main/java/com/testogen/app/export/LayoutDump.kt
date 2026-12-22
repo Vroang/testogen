@@ -10,7 +10,7 @@ fun layoutJson(pages: List<Paginator.Page>, l: DocLayout): String = buildString 
     fun add(page: Int, kind: String, x: Float, width: Float, top: Float, bottom: Float, text: String) {
         if (!first) append(',')
         first = false
-        val escaped = text.replace("\\", "\\\\").replace("\"", "\\\"")
+        val escaped = TextBreaker.clean(text).replace("\\", "\\\\").replace("\"", "\\\"")
         append("{\"page\":$page,\"kind\":\"$kind\",\"x\":$x,\"width\":$width,\"top\":$top,\"bottom\":$bottom,\"text\":\"$escaped\"}")
     }
     pages.forEachIndexed { i, page ->

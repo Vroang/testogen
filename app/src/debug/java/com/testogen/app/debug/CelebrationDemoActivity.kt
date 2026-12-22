@@ -12,7 +12,7 @@ import com.testogen.app.ui.theme.TestoGenTheme
 
 /**
  * Демо праздничного экрана (только debug-сборка): тот же экран, что в приложении, без отметки «уже показан».
- * am start -n com.testogen.app/.debug.CelebrationDemoActivity
+ * am start -n com.testogen.app/.debug.CelebrationDemoActivity [--ez video true — как будто ролик уже выложен]
  */
 class CelebrationDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,8 +24,10 @@ class CelebrationDemoActivity : ComponentActivity() {
         setContent {
             TestoGenTheme {
                 CelebrationScreen(
-                    onWatch = { Toast.makeText(this, "Демо: здесь начнётся загрузка ролика", Toast.LENGTH_SHORT).show() },
-                    onLater = { finish() },
+                    videoAvailable = intent.getBooleanExtra("video", false),
+                    onClose = { watch, _ ->
+                        if (watch) Toast.makeText(this, "Демо: здесь начнётся загрузка ролика", Toast.LENGTH_SHORT).show() else finish()
+                    },
                 )
             }
         }

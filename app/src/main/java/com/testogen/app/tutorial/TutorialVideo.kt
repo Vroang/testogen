@@ -61,11 +61,30 @@ class TutorialVideo(private val context: Context, private val http: OkHttpClient
     @Volatile private var attempt = 0
     private val dir get() = File(context.filesDir, "tutorial").apply { mkdirs() }
 
+    private val _available = MutableStateFlow(false)
+    /** Ролик есть: уже скачан или найден в релизах. Пока неизвестно (или нет интернета) — false. */
+    val available: StateFlow<Boolean> = _available.asStateFlow()
+    private var lookup: Job? = null
+
     /** Только для проверки разработчиком (debug-сборка): качать ролик с этого адреса, а не с GitHub. */
     var overrideUrl: String? = null
 
     /** Уже скачанный ролик. */
     fun saved(): File? = dir.listFiles { f -> f.name.endsWith(".mp4", ignoreCase = true) }?.maxByOrNull { it.lastModified() }
+
+    /** Тихо узнать, есть ли ролик ([available]). Ошибки не показываются: спросим снова при следующем вызове. */
+    fun lookUp() {
+        if (_available.value || lookup?.isActive == true) return
+        lookup = scope.launch(Dispatchers.IO) {
+            try {
+                if (saved() != null || overrideUrl != null || findVideoUrl() != null) _available.value = true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Нет интернета или GitHub не отвечает — как будто ролика нет
+            }
+        }
+    }
 
     /** «Смотреть»: открыть скачанный ролик или скачать его и открыть. */
     fun watch() {

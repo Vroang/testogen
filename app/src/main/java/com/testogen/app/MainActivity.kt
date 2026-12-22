@@ -2,6 +2,7 @@ package com.testogen.app
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -23,6 +24,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // Паролей в приложении нет: иначе телефон предлагает «сохранить пароль», приняв за него ключ нейросети
+        window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         val container = (application as TestoGenApp).container
         // Только debug: качать обучающий ролик с адреса разработчика (проверка загрузки без релиза на GitHub)
         if (BuildConfig.DEBUG) intent.getStringExtra("debug_tutorial_url")?.let { container.tutorial.overrideUrl = it }
