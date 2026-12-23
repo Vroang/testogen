@@ -5,4 +5,18 @@
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>
+
+    <!-- Заставка при запуске: сова на фоне приложения, одинаковая на Android 8–11 и 12+ (core-splashscreen).
+         Холст значка 288 dp, фигура — в видимом круге 192 dp; цветной круг под ней не задаётся. -->
+    <style name="Theme.TestoGen.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_owl</item>
+        <item name="postSplashScreenTheme">@style/Theme.TestoGen</item>
+        <!-- Тёмная тема телефона заставку не меняет; системные панели — цвета фона, без чёрных полос -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+        <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:navigationBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    </style>
 </resources>

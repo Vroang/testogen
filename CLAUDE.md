@@ -45,8 +45,10 @@ Android-приложение для одного пользователя (ма�
 | `update/Updater.kt` | Автообновление из GitHub Releases (`StateFlow` состояния, диалог в `ui/main/UpdateDialog.kt`) |
 | `tutorial/TutorialVideo.kt`, `ui/main/TutorialDialog.kt` | Обучающий ролик: первый `.mp4` в релизах GitHub, загрузка в `files/tutorial`, системный плеер |
 | `ui/celebration/Celebration.kt` | Праздничный экран 2.0 (салют поверх поздравления), один раз — флаг `celebration_2_0_shown`; повторить: `--ez show_celebration true` (debug/benchmark, `BuildConfig.DEV_TOOLS`) |
+| Сова (персонаж) | Картинки `res/drawable-nodpi/owl_*.webp`: `test` — «Новый тест», `writes`/`done` — ход создания вопросов, `reads`/`thinks` — пустые «Учебники»/«Вопросы», `bouquet` — поздравление, `codes` — окно обновления. Иконка — `mipmap-*/ic_launcher_foreground.webp` (поля уже внутри, `inset` не добавлять) на фоне `#F7CDA9`. Показывать обычным `Image`; `contentDescription = null`; списки, формы и настройки не украшать |
+| Заставка | `Theme.TestoGen.Starting` (`core-splashscreen`), `drawable-x*hdpi/splash_owl.webp`, холст 288 dp; `installSplashScreen()` в `MainActivity`, запуск не задерживать |
 | `ui/theme/` | Только светлая тёплая палитра (`Palette`), шрифт Golos Text (`res/font`, OFL — `licenses/`), типографика крупнее стандартной, `AppIcons` — свои векторные иконки |
-| `ui/components/` | Общие элементы: `SoftCard`, `PrimaryButton`, `SecondaryButton`, `ScreenHeader`, `BackHeader`, `EmptyState`, `DifficultyTag` |
+| `ui/components/` | Общие элементы: `SoftCard`, `PrimaryButton`, `SecondaryButton`, `ScreenHeader`, `BackHeader`, `EmptyState` (значок или картинка), `DifficultyTag`; для совы — `OwlImage`, `OwlHeading` (заголовок уходит под сову, если не помещается), `ShrinkingPicture` (мало места — уменьшается картинка, а не текст), `Modifier.breathing` |
 | `ui/main/` | `AppRoot` (NavHost, type-safe маршруты, переходы), `MainScreen` (вкладки Тесты / Вопросы / Учебники) |
 | `ui/export` | Предпросмотр и файлы теста |
 | `ui/tests` (список, «Новый тест», экран теста с заменой), `ui/bank`, `ui/generate`, `ui/rules`, `ui/textbooks` (список, структура, чтение, страница PDF, генерация), `ui/settings`, `ui/ailog` | Экраны; ViewModel рядом с экраном, создаётся через `viewModel { … }` |

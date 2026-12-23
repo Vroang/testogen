@@ -1,6 +1,7 @@
 package com.testogen.app.ui.generate
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -9,8 +10,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -19,11 +21,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.testogen.app.AppContainer
+import com.testogen.app.R
 import com.testogen.app.data.db.GenerationJobEntity
 import com.testogen.app.data.db.QuestionEntity
 import com.testogen.app.data.topicKey
@@ -48,17 +51,19 @@ import com.testogen.app.ui.LocalAppContainer
 import com.testogen.app.ui.components.BackHeader
 import com.testogen.app.ui.components.IconBadge
 import com.testogen.app.ui.components.PrimaryButton
-import com.testogen.app.ui.components.PulsingBadge
+import com.testogen.app.ui.components.OwlHeading
+import com.testogen.app.ui.components.OwlImage
 import com.testogen.app.ui.components.QuestionCard
 import com.testogen.app.ui.components.SecondaryButton
 import com.testogen.app.ui.components.SectionLabel
 import com.testogen.app.ui.components.SkeletonCard
 import com.testogen.app.ui.components.SoftCard
-import com.testogen.app.ui.theme.AppIcons
+import com.testogen.app.ui.components.breathing
 import com.testogen.app.ui.theme.LocalDimens
 import com.testogen.app.ui.theme.Palette
 import com.testogen.app.ui.money
 import com.testogen.app.util.plural
+import com.testogen.app.work.GenerationJobs
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -126,6 +131,30 @@ fun JobScreen(
     }
 }
 
+/**
+ * Состояние задания: сова пишет, пока оно идёт или ждёт, и радуется, когда готово; ошибка и остановка — значок
+ * предупреждения. Место под картинку всегда одно и то же, поэтому при смене высота карточки не скачет.
+ */
+@Composable
+private fun StatusPicture(status: String, working: Boolean) {
+    Crossfade(
+        targetState = when (status) {
+            "done", "failed", "cancelled" -> status
+            else -> "running"
+        },
+        animationSpec = tween(350),
+        label = "statusPicture",
+    ) { state ->
+        Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+            when (state) {
+                "done" -> OwlImage(R.drawable.owl_done)
+                "failed", "cancelled" -> IconBadge(Icons.Filled.Warning, size = 64.dp)
+                else -> OwlImage(R.drawable.owl_writes, Modifier.breathing(working))
+            }
+        }
+    }
+}
+
 @Composable
 private fun StatusCard(
     job: GenerationJobEntity,
@@ -141,14 +170,13 @@ private fun StatusCard(
     val progress by animateFloatAsState(target, tween(700), label = "jobProgress")
 
     SoftCard(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            when (job.status) {
-                "done" -> IconBadge(Icons.Filled.Check, size = 64.dp)
-                "failed", "cancelled" -> IconBadge(Icons.Filled.Warning, size = 64.dp)
-                else -> PulsingBadge(AppIcons.Sparkle, active = true, size = 64.dp)
-            }
-            Spacer(Modifier.width(16.dp))
-            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+        OwlHeading(
+            title = job.title,
+            owl = { StatusPicture(job.status, working = running && job.stage != GenerationJobs.STAGE_OFFLINE) },
+            // При крупном системном шрифте рядом с совой остаётся узкий столбик — текст уходит под неё
+            stacked = LocalDensity.current.fontScale > 1.15f,
+        ) {
+            Column {
                 Text(job.title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 AnimatedContent(
                     targetState = when (job.status) {

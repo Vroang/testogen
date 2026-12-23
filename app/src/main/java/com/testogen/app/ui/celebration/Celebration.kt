@@ -38,11 +38,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.testogen.app.ui.components.IconBadge
+import com.testogen.app.R
 import com.testogen.app.ui.components.PrimaryButton
 import com.testogen.app.ui.components.SecondaryButton
+import com.testogen.app.ui.components.ShrinkingPicture
 import com.testogen.app.ui.components.SoftCard
-import com.testogen.app.ui.theme.AppIcons
 import com.testogen.app.ui.theme.Palette
 import kotlin.math.PI
 import kotlin.math.cos
@@ -104,30 +104,32 @@ fun CelebrationScreen(videoAvailable: Boolean, onClose: (watch: Boolean, offered
                 },
             ) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconBadge(AppIcons.Sparkle, size = 72.dp)
-                    Spacer(Modifier.height(16.dp))
-                    Text("Здравствуйте, Наталья Дмитриевна!", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "ТестоГен полностью обновился. Claude Code провёл масштабное обновление под чутким руководством Вани.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                    if (offerVideo) {
+                    // Кнопка всегда на виду: если места мало, уменьшается сова, а потом прокручивается текст
+                    ShrinkingPicture(R.drawable.owl_bouquet, height = 210.dp, minHeight = 96.dp, modifier = Modifier.weight(1f, fill = false)) {
+                        Text("Здравствуйте, Наталья Дмитриевна!", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            "Посмотрите короткий ролик — в нём показано, как всё теперь устроено.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Palette.TextSecondary,
+                            "ТестоГен полностью обновился. Claude Code провёл масштабное обновление под чутким руководством Вани.",
+                            style = MaterialTheme.typography.bodyLarge,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(Modifier.height(20.dp))
+                        if (offerVideo) {
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                "Посмотрите короткий ролик — в нём показано, как всё теперь устроено.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Palette.TextSecondary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    if (offerVideo) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             SecondaryButton("Позже", { onClose(false, true) }, Modifier.weight(1f), singleLine = true)
                             PrimaryButton("Смотреть", { onClose(true, true) }, Modifier.weight(1f), singleLine = true)
                         }
                     } else {
-                        Spacer(Modifier.height(20.dp))
                         PrimaryButton("Начать", { onClose(false, false) }, Modifier.fillMaxWidth(), singleLine = true)
                     }
                 }

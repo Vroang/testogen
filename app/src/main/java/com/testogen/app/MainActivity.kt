@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.testogen.app.data.prefs.AppPrefs
 import com.testogen.app.ui.LocalUsdRate
 import com.testogen.app.ui.LocalAppContainer
@@ -18,6 +19,8 @@ import com.testogen.app.ui.theme.TestoGenTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Заставка с совой: сменить её тему на обычную. Запуск ради заставки не задерживается
+        installSplashScreen()
         // Только светлая тема: тёмные значки системных панелей на прозрачном фоне
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),

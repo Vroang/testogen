@@ -130,13 +130,15 @@ class GenerationJobs(private val context: Context, private val db: AppDatabase) 
         const val KIND_TEXTBOOK = "textbook"
         const val KIND_IMPORT = "import"
         const val KEY_JOB = "job"
+        /** Этап «ждём интернет»: работа стоит, поэтому и сова на экране не покачивается. */
+        const val STAGE_OFFLINE = "Нет интернета — жду…"
         fun workName(id: Long) = "generation-$id"
     }
 }
 
 /** Без интернета задание стоит в очереди и начнётся само, когда появится связь, — сказать об этом на экране. */
 private fun Context.waitingStage(usual: String): String =
-    if (getSystemService(ConnectivityManager::class.java)?.activeNetwork == null) "Нет интернета — жду…" else usual
+    if (getSystemService(ConnectivityManager::class.java)?.activeNetwork == null) GenerationJobs.STAGE_OFFLINE else usual
 
 /** Выполняет задание генерации в фоне с уведомлением о ходе работы. */
 class GenerationWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

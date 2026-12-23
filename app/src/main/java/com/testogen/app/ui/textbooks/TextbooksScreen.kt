@@ -40,6 +40,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.testogen.app.R
 import com.testogen.app.AppContainer
 import com.testogen.app.data.db.GenerationJobEntity
 import com.testogen.app.data.db.TextbookSummary
@@ -159,7 +160,7 @@ fun TextbooksScreen(onOpenSettings: () -> Unit, onOpenTextbook: (Long) -> Unit) 
                     SkeletonCard(Modifier.padding(horizontal = pad))
                 } else {
                     EmptyState(
-                        icon = AppIcons.Book,
+                        image = R.drawable.owl_reads,
                         title = "Учебников пока нет",
                         text = "Загрузите учебник в PDF, DOCX или TXT — приложение разберёт его на главы и параграфы и сохранит на телефоне.",
                         actionText = "Загрузить учебник",

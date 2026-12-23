@@ -28,6 +28,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.testogen.app.R
 import com.testogen.app.data.db.AppDatabase
 import com.testogen.app.data.db.GenerationJobEntity
 import com.testogen.app.data.db.TopicCount
@@ -114,7 +115,7 @@ fun BankScreen(
             list == null -> Unit
             list.isEmpty() -> item(key = "empty", contentType = "empty") {
                 EmptyState(
-                    icon = AppIcons.Quiz,
+                    image = R.drawable.owl_thinks,
                     title = "Вопросов пока нет",
                     text = "Создайте вопросы по теме или по учебнику — нейросеть подготовит их за минуту.",
                 )

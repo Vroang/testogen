@@ -1,14 +1,22 @@
 package com.testogen.app.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +32,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
@@ -37,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,9 +56,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +73,7 @@ import com.testogen.app.data.db.Difficulty
 import com.testogen.app.ui.theme.DifficultyPalette
 import com.testogen.app.ui.theme.LocalDimens
 import com.testogen.app.ui.theme.Palette
+import kotlin.math.roundToInt
 
 /** Мягкая тёплая тень. */
 fun Modifier.softShadow(shape: Shape, elevation: Dp = 6.dp): Modifier = shadow(
@@ -266,7 +284,109 @@ fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 52.dp
     }
 }
 
-/** Пустое состояние: иконка, заголовок, пояснение и необязательная кнопка. */
+/** Картинка с совой. Только украшает, поэтому для чтения с экрана не описывается. */
+@Composable
+fun OwlImage(@DrawableRes image: Int, modifier: Modifier = Modifier, size: Dp = 96.dp) {
+    Image(painterResource(image), contentDescription = null, modifier = modifier.size(size))
+}
+
+/**
+ * Мягкое «дыхание» совы, пока идёт работа: масштаб меняется только в фазе отрисовки, низ совы стоит на месте.
+ * Когда [active] становится false, сова плавно замирает.
+ */
+@Composable
+fun Modifier.breathing(active: Boolean): Modifier {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(active) {
+        if (active) {
+            scale.animateTo(1.03f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse))
+        } else {
+            scale.animateTo(1f, tween(300))
+        }
+    }
+    return graphicsLayer {
+        transformOrigin = TransformOrigin(0.5f, 1f)
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
+
+/**
+ * Картинка по центру и содержимое под ней. Обычная высота картинки — [height]; если места мало (низкий экран,
+ * крупный шрифт), уменьшается она, а не текст, но не ниже [minHeight] — дальше содержимое прокручивается.
+ */
+@Composable
+fun ShrinkingPicture(
+    @DrawableRes image: Int,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = 0.dp,
+    pictureModifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val painter = painterResource(image)
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxHeight
+        Layout(
+            content = {
+                Image(painter, contentDescription = null, modifier = pictureModifier)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)
+            },
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        ) { (picture, below), constraints ->
+            val gap = 16.dp.roundToPx()
+            val text = below.measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val h = (room - gap - text.height).coerceIn(minHeight.roundToPx(), height.roundToPx())
+            val ratio = painter.intrinsicSize.width / painter.intrinsicSize.height
+            val owl = picture.measure(Constraints.fixed((h * ratio).roundToInt(), h))
+            // Для картинки места нет совсем — нет и отступа под ней
+            val top = if (h == 0) 0 else h + gap
+            layout(constraints.maxWidth, top + text.height) {
+                owl.place((constraints.maxWidth - owl.width) / 2, 0)
+                text.place((constraints.maxWidth - text.width) / 2, top)
+            }
+        }
+    }
+}
+
+/**
+ * Сова и заголовок карточки рядом. Если рядом с совой не помещается самое длинное слово [title]
+ * (или [stacked]), заголовок уходит под неё — иначе он рвётся посреди слова или сжимается в столбик.
+ */
+@Composable
+fun OwlHeading(
+    title: String,
+    owl: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    owlSize: Dp = 96.dp,
+    stacked: Boolean = false,
+    text: @Composable () -> Unit,
+) {
+    val gap = 16.dp
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.titleLarge
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val room = constraints.maxWidth - with(LocalDensity.current) { (owlSize + gap).roundToPx() }
+        val longestWord = remember(title, style, measurer) {
+            title.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+        }
+        if (stacked || longestWord > room) {
+            Column(Modifier.fillMaxWidth()) {
+                owl()
+                Spacer(Modifier.height(12.dp))
+                text()
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                owl()
+                Spacer(Modifier.width(gap))
+                Box(Modifier.weight(1f)) { text() }
+            }
+        }
+    }
+}
+
+/** Пустое состояние со значком: заголовок, пояснение и необязательная кнопка. */
 @Composable
 fun EmptyState(
     icon: ImageVector,
@@ -275,6 +395,27 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     actionText: String? = null,
     onAction: () -> Unit = {},
+) = EmptyState({ IconBadge(icon, size = 84.dp) }, title, text, modifier, actionText, onAction)
+
+/** Пустое состояние с картинкой (совой) вместо значка. */
+@Composable
+fun EmptyState(
+    @DrawableRes image: Int,
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    actionText: String? = null,
+    onAction: () -> Unit = {},
+) = EmptyState({ OwlImage(image, size = 184.dp) }, title, text, modifier, actionText, onAction)
+
+@Composable
+private fun EmptyState(
+    picture: @Composable () -> Unit,
+    title: String,
+    text: String,
+    modifier: Modifier,
+    actionText: String?,
+    onAction: () -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -283,7 +424,7 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconBadge(icon, size = 84.dp)
+        picture()
         Spacer(Modifier.height(4.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
